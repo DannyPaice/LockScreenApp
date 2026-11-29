@@ -91,6 +91,7 @@ final class PixelSaverView: ScreenSaverView {
     private var scene: BounceScene?
     /// Goal 3: reads the shared JSON on activation and every 5 s (heartbeat). Exists only while active.
     private var sharedReader: SharedReader?
+    private var agentReader: AgentStatusReader?   // PROTOTYPE agent-status: 1 s poll from the heartbeat
     /// The pacing variant read at the last activate() (Pacing.swift). Decides the render path and frame-rate rule.
     private(set) var pacing: PacingVariant = .defaultVariant
     private var stopObserversRegistered = false // the stop set (see the header comment)
@@ -492,6 +493,17 @@ final class PixelSaverView: ScreenSaverView {
         // 5. Goal 3: first read of the shared JSON (then every 5 s from the heartbeat).
         sharedReader = SharedReader(instanceTag: shortID)
         pollShared(first: true)
+
+        // PROTOTYPE agent-status: first read of the coding-agent status files (then every 1 s).
+        agentReader = AgentStatusReader(instanceTag: shortID)
+        pollAgents()
+    }
+
+    /// PROTOTYPE agent-status: reads the session status files and updates the square and the third line.
+    private func pollAgents() {
+        guard let agentReader, let scene else { return }
+        let summary = agentReader.poll()
+        if summary != scene.agentSummary { scene.setAgentSummary(summary) }
     }
 
     /// Goal 3: reads every shared-state candidate (SharedReader logs what changed) and updates the second label.
@@ -535,6 +547,7 @@ final class PixelSaverView: ScreenSaverView {
             metalView?.removeFromSuperview()
             metalView = nil
             scene = nil
+            agentReader = nil             // PROTOTYPE agent-status
             sharedReader = nil            // Goal 3: the 5 s poll runs from the heartbeat, invalidated next
             heartbeat?.invalidate()
             heartbeat = nil
@@ -567,6 +580,7 @@ final class PixelSaverView: ScreenSaverView {
     private func heartbeatTick() {
         tick += 1
         if tick % 5 == 0 { pollShared(first: false) } // Goal 3: the 5 s shared-file poll
+        pollAgents()                                    // PROTOTYPE agent-status: every 1 s
         if tick == 10, let scene {
             // Goal 3, once per activation: is the shared label node really in the scene, with the expected text?
             // (On the SKView path the nodes may not exist yet at the first read in activate().)

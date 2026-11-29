@@ -53,3 +53,18 @@ enum SharedPaths {
         ]
     }
 }
+
+// MARK: - Prototype (branch prototype/agent-status): coding-agent status
+
+/// One agent session's status file, written by prototypes/agent-status/agent-hook.sh (a Claude Code hook) as
+/// `<agentsDir>/<session_id>.json`. State only, by design: the saver is a public display.
+struct AgentStatus: Codable, Equatable {
+    var schemaVersion: Int
+    var state: String   // "working" | "needs_input" | "done"
+    var updatedAt: Date
+}
+
+extension SharedPaths {
+    /// Folder of per-session agent status files, next to state.json.
+    static var agentsDir: String { realHome + "/Library/Application Support/PixelSaver/agents" }
+}

@@ -27,6 +27,12 @@ final class BounceScene: SKScene {
     private var square: SKSpriteNode?
     private var buildLabel: SKLabelNode?
     private var sharedLabel: SKLabelNode?
+    private var agentLabel: SKLabelNode?   // PROTOTYPE agent-status: third line
+
+    /// PROTOTYPE agent-status: what coding-agent sessions are doing (AgentStatusReader). `.none` = normal behaviour.
+    private(set) var agentSummary = AgentSummary()
+    private var speedFactor: CGFloat = 1
+    private static let pulseKey = "agentPulse"
 
     private var velocity = CGVector(dx: 170, dy: 130) // points per second
     private var lastUpdateTime: TimeInterval = 0
@@ -70,6 +76,34 @@ final class BounceScene: SKScene {
     func setSharedText(_ text: String) {
         sharedText = text
         sharedLabel?.text = text
+    }
+
+    /// PROTOTYPE agent-status. The square's colour and motion follow the highest-priority session state:
+    /// none = rainbow on each bounce (the spike's normal look), working = orange ("cooking"),
+    /// needs you = red with a gentle pulse (no full-screen flashing), done = green and slow.
+    /// Safe to call before the nodes exist; prepareNodesIfNeeded() applies it.
+    func setAgentSummary(_ summary: AgentSummary) {
+        agentSummary = summary
+        agentLabel?.text = summary.label
+        guard let square else { return }
+        square.removeAction(forKey: Self.pulseKey)
+        square.alpha = 1
+        switch summary.state {
+        case .none:
+            speedFactor = 1
+            square.color = Self.palette[colourIndex]
+        case .working:
+            speedFactor = 1
+            square.color = .systemOrange
+        case .needsInput:
+            speedFactor = 0.6
+            square.color = .systemRed
+            let pulse = SKAction.sequence([.fadeAlpha(to: 0.4, duration: 0.8), .fadeAlpha(to: 1, duration: 0.8)])
+            square.run(.repeatForever(pulse), withKey: Self.pulseKey)
+        case .done:
+            speedFactor = 0.35
+            square.color = .systemGreen
+        }
     }
 
     /// Harness diagnostics (Goal 3): is the shared label node really in the scene, with which text and frame?
@@ -132,7 +166,12 @@ final class BounceScene: SKScene {
         addChild(line2)
         sharedLabel = line2
 
+        let line3 = Self.makeLabel()
+        addChild(line3)
+        agentLabel = line3
+
         layoutLabels()
+        setAgentSummary(agentSummary) // whatever was set before the nodes existed
     }
 
     override func didChangeSize(_ oldSize: CGSize) {
@@ -151,8 +190,8 @@ final class BounceScene: SKScene {
         guard let square, dt > 0 else { return } // `guard let square` unwraps the optional or exits
 
         var p = square.position
-        p.x += velocity.dx * dt
-        p.y += velocity.dy * dt
+        p.x += velocity.dx * dt * speedFactor
+        p.y += velocity.dy * dt * speedFactor
 
         let half = Self.squareSide / 2
         var bounced = false
@@ -162,7 +201,7 @@ final class BounceScene: SKScene {
         if p.y + half > size.height { p.y = size.height - half; velocity.dy = -abs(velocity.dy); bounced = true }
 
         square.position = p
-        if bounced {
+        if bounced && agentSummary.state == .none { // agent states keep a fixed colour
             colourIndex = (colourIndex + 1) % Self.palette.count
             square.color = Self.palette[colourIndex]
         }
@@ -175,6 +214,7 @@ final class BounceScene: SKScene {
         let lineHeight: CGFloat = 18
         sharedLabel?.position = CGPoint(x: margin, y: margin)              // bottom line (Goal 3)
         buildLabel?.position = CGPoint(x: margin, y: margin + lineHeight)  // line above it
+        agentLabel?.position = CGPoint(x: margin, y: margin + 2 * lineHeight) // PROTOTYPE agent-status
     }
 
     private func clampSquareIntoBounds() {
