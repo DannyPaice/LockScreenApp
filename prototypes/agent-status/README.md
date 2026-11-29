@@ -14,11 +14,12 @@ Claude Code hook ──▶ agent-hook.sh <state> ──▶ ~/Library/Application
 | Hook event | State | Square |
 |---|---|---|
 | `UserPromptSubmit`, `PreToolUse`, `PostToolUse` | `working` | orange ("cooking") |
-| `PermissionRequest`, `Notification` (permission prompt, idle prompt, elicitation) | `needs_input` | red, gentle pulse, slower |
+| `PermissionRequest`, `Notification` (permission prompt, elicitation) | `needs_input` | red, gentle pulse, slower |
 | `Stop` | `done` | green, slow |
 | `SessionEnd` | file deleted | back to rainbow |
 | no live sessions | none | rainbow (the spike's normal look) |
 
+- **Idle prompts are left out on purpose.** Claude Code also fires `Notification` with `idle_prompt` about 60 s after every finished reply. Mapping that to red made every finished session turn red, so red now means only "blocked on you", and a finished session stays green.
 - **Several sessions:** the most urgent one wins (needs you > working > done). The third label line shows the counts, e.g. `agents: 1 needs you · 1 working`.
 - **Privacy:** each file holds only the state and a timestamp. Nothing from the prompt, the files or the tools is written.
 - **Stale files:** a file not updated for 30 minutes is ignored.
@@ -32,13 +33,19 @@ Claude Code hook ──▶ agent-hook.sh <state> ──▶ ~/Library/Application
 ## Faking states by hand
 
 ```bash
-H=prototypes/agent-status/agent-hook.sh
+H=~/Documents/ScreenSaver/prototypes/agent-status/agent-hook.sh   # full path: works from any folder
 echo '{"session_id":"fake"}' | $H needs_input   # red pulse
 echo '{"session_id":"fake"}' | $H working       # orange
 echo '{"session_id":"fake"}' | $H done          # green
 echo '{"session_id":"fake"}' | $H end           # removed
 /usr/bin/log show --predicate 'subsystem == "com.example.pixelsaver"' --last 5m | grep "agent summary"
 ```
+
+## Tested on 2026-11-29 (real host, macOS 27.2.1)
+
+- **Orange** while Claude was working, and **green** after the reply finished, both shown behind the lock screen.
+- A **red pulse** appeared, but it came from this session's idle notification rather than a permission prompt, which led to dropping `idle_prompt` (above).
+- **Still to check:** red on a real permission prompt after that change.
 
 ## Known gaps
 
