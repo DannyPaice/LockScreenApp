@@ -1,0 +1,54 @@
+# XcodeGen spec. Regenerate with `xcodegen generate` (PixelSaver.xcodeproj is git-ignored).
+# See Shared/Contract.md §1 for identifiers.
+name: PixelSaver
+options:
+  deploymentTarget:
+    macOS: "14.0"
+
+settings:
+  base:
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    SWIFT_VERSION: "5.0"            # Swift 5 language mode
+    ARCHS: arm64
+    CODE_SIGN_IDENTITY: "-"         # ad-hoc
+    CODE_SIGN_STYLE: Manual
+    DEVELOPMENT_TEAM: ""
+    ENABLE_HARDENED_RUNTIME: NO
+    GENERATE_INFOPLIST_FILE: NO
+    CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO  # stops Debug builds adding get-task-allow
+
+targets:
+  PixelSaver:
+    type: bundle
+    platform: macOS
+    # Folder entries are globbed at generate time, so new .swift files are picked up automatically.
+    # Info.plist is excluded so it isn't also copied as a resource.
+    sources:
+      - path: Saver
+        excludes: ["Info.plist"]
+      - path: Shared/SharedState.swift
+    settings:
+      base:
+        PRODUCT_NAME: PixelSaver
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.pixelsaver
+        WRAPPER_EXTENSION: saver
+        INFOPLIST_FILE: Saver/Info.plist
+    dependencies:
+      - sdk: ScreenSaver.framework
+      - sdk: SpriteKit.framework
+    scheme: {}
+
+  PixelSaverApp:
+    type: application
+    platform: macOS
+    sources:
+      - path: App
+        excludes: ["Info.plist"]
+      - path: Shared/SharedState.swift
+    settings:
+      base:
+        PRODUCT_NAME: PixelSaverApp
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.pixelsaver.app
+        INFOPLIST_FILE: App/Info.plist
+        ENABLE_APP_SANDBOX: NO
+    scheme: {}
