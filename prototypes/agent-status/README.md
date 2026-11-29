@@ -45,7 +45,8 @@ echo '{"session_id":"fake"}' | $H end           # removed
 
 - **Orange** while Claude was working, and **green** after the reply finished, both shown behind the lock screen.
 - A **red pulse** appeared, but it came from this session's idle notification rather than a permission prompt, which led to dropping `idle_prompt` (above).
-- **Still to check:** red on a real permission prompt after that change.
+- **After that change, both passed:** a finished session stays `done` (green) past the 60 s idle notification, and a real permission prompt shows red.
+- Added to the Notion PRD as a P2 future feature ("Agent status").
 
 ## Known gaps
 
