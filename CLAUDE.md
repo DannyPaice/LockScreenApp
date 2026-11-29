@@ -1,5 +1,7 @@
 # Pixel Screen Saver (working title)
 
+New to the codebase? Start with `ARCHITECTURE.md`.
+
 A macOS screen saver showing living pixel-art scenes with live info (time, weather, calendar, now playing) that locks natively when the user returns. Pitch: "StandBy mode for your Mac."
 
 Full PRD and architecture are in Notion: Personal Projects / Pixel Screen Saver (Mac) / Architecture & PRD
